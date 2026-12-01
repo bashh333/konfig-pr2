@@ -1,15 +1,47 @@
 """Unit tests for Cargo dependency collection from sparse index."""
 
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
+import urllib.error
 
 from src.collector import (
     CollectorError,
+    CratesIoProvider,
     build_package_url,
+    extract_dependencies,
+    fetch_package_lines,
     get_crates_io_prefix,
     get_direct_dependencies,
+    parse_index_entries,
     parse_version_deps,
+    resolve_version,
 )
+
+INDEX = {
+    "root": [
+        '{"vers": "1.0.0", "deps": ['
+        '{"name": "alias", "package": "leaf", "req": "^0.2",'
+        ' "kind": "normal", "optional": false},'
+        '{"name": "mid", "req": "~1.1", "kind": "normal"}]}'
+    ],
+    "mid": [
+        '{"vers": "1.1.0", "deps": []}',
+        '{"vers": "1.1.5", "deps": ['
+        '{"name": "leaf", "req": "=0.2.1", "kind": "normal"}]}',
+        '{"vers": "1.2.0", "deps": []}',
+    ],
+    "leaf": [
+        '{"vers": "0.2.1", "deps": []}',
+        '{"vers": "0.2.7", "deps": []}',
+        '{"vers": "0.2.9", "yanked": true, "deps": []}',
+        '{"vers": "0.3.0", "deps": []}',
+    ],
+}
+
+
+def fake_fetch(url):
+    """Return fake sparse index lines for the crate in URL."""
+    return INDEX[url.rsplit("/", 1)[-1]]
 
 
 class TestCollector(unittest.TestCase):
@@ -81,6 +113,63 @@ class TestCollector(unittest.TestCase):
             "https://index.crates.io", "serde", "1.0.195"
         )
         self.assertEqual(deps, ["serde_derive"])
+
+
+    def test_renamed_dependency_uses_real_crate(self):
+        """Renamed dependency is reported by its real crate name."""
+        entry = parse_index_entries(INDEX["root"])[0]
+        self.assertEqual(
+            extract_dependencies(entry),
+            [("leaf", "^0.2"), ("mid", "~1.1")],
+        )
+
+    def test_resolve_version_skips_yanked(self):
+        """Highest matching non-yanked version is selected."""
+        entries = parse_index_entries(INDEX["leaf"])
+        self.assertEqual(resolve_version(entries, "^0.2", "leaf"), "0.2.7")
+        with self.assertRaises(CollectorError):
+            resolve_version(entries, "^5", "leaf")
+
+    @patch("src.collector.fetch_package_lines", side_effect=fake_fetch)
+    def test_provider_resolves_transitive_versions(self, _mock):
+        """Transitive crates use versions matching their requirements."""
+        provider = CratesIoProvider("https://index.test", "root", "1.0.0")
+        self.assertEqual(provider("root"), ["leaf", "mid"])
+        self.assertEqual(provider("mid"), ["leaf"])
+        self.assertEqual(provider.resolve("mid"), "1.1.5")
+        self.assertEqual(provider.resolve("leaf"), "0.2.7")
+        self.assertEqual(provider.label("mid"), "v1.1.5")
+
+    @patch("src.collector.fetch_package_lines", side_effect=fake_fetch)
+    def test_provider_missing_root_version(self, _mock):
+        """Unknown root version raises CollectorError."""
+        provider = CratesIoProvider("https://index.test", "root", "9.9.9")
+        with self.assertRaises(CollectorError) as ctx:
+            provider("root")
+        self.assertIn("9.9.9", str(ctx.exception))
+
+    @patch("src.collector.time.sleep")
+    @patch("src.collector._download")
+    def test_fetch_retries_network_errors(self, mock_download, _sleep):
+        """Network failures are retried before giving up."""
+        mock_download.side_effect = [
+            urllib.error.URLError("timeout"),
+            '{"vers": "1.0.0"}\n',
+        ]
+        self.assertEqual(
+            fetch_package_lines("https://x/y"), ['{"vers": "1.0.0"}']
+        )
+
+    @patch("src.collector._download")
+    def test_fetch_not_found_is_not_retried(self, mock_download):
+        """HTTP 404 means unknown package and fails immediately."""
+        mock_download.side_effect = urllib.error.HTTPError(
+            "https://x/y", 404, "Not Found", None, None
+        )
+        with self.assertRaises(CollectorError) as ctx:
+            fetch_package_lines("https://x/y")
+        self.assertIn("not found", str(ctx.exception))
+        self.assertEqual(mock_download.call_count, 1)
 
 
 if __name__ == "__main__":
