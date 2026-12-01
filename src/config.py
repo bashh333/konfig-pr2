@@ -2,10 +2,16 @@
 
 from dataclasses import dataclass
 import os
+import re
 from typing import Any, Dict
 
 MIN_DEPTH = 0
 MIN_QUOTED_LEN = 2
+URL_SCHEMES = ("http://", "https://")
+CRATE_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
+VERSION_RE = re.compile(
+    r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
+)
 
 
 class ConfigError(Exception):
@@ -143,6 +149,26 @@ def _validate_max_depth(value: Any) -> None:
         )
 
 
+def _validate_formats(raw: Dict[str, Any]) -> None:
+    """Validate package name, version and repository URL formats."""
+    if not CRATE_NAME_RE.match(raw["package_name"]):
+        raise ConfigError(
+            f"Parameter 'package_name' has invalid format: "
+            f"'{raw['package_name']}'"
+        )
+    if not VERSION_RE.match(raw["package_version"]):
+        raise ConfigError(
+            "Parameter 'package_version' must look like X.Y.Z, "
+            f"got '{raw['package_version']}'"
+        )
+    is_url = raw["repo_url"].startswith(URL_SCHEMES)
+    if not raw["test_mode"] and not is_url:
+        raise ConfigError(
+            "Parameter 'repo_url' must be an http(s) URL when "
+            "test_mode is false"
+        )
+
+
 def _validate_types_and_values(raw: Dict[str, Any]) -> None:
     """Validate data types and specific value rules."""
     _validate_string_param("package_name", raw["package_name"])
@@ -150,6 +176,7 @@ def _validate_types_and_values(raw: Dict[str, Any]) -> None:
     _validate_string_param("package_version", raw["package_version"])
     _validate_test_mode(raw["test_mode"])
     _validate_max_depth(raw["max_depth"])
+    _validate_formats(raw)
 
 
 def validate_config(raw_data: Dict[str, Any]) -> Config:
