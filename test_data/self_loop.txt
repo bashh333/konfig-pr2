@@ -1,0 +1,4 @@
+# A depends on itself, plus a two-package cycle B <-> C
+A -> A, B
+B -> C
+C -> B

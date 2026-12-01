@@ -1,3 +1,4 @@
+# Diamond: B and C share dependency D (this is NOT a cycle)
 A -> B, C
 B -> D
 C -> D

@@ -1,3 +1,4 @@
+# Linear chain A -> B -> C -> D (used for max_depth demo)
 A -> B
 B -> C
 C -> D

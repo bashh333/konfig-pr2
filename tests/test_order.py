@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.graph import DependencyGraph
+from src.graph import DependencyGraph, find_cycles
 from src.order import compute_loading_order
 
 
@@ -36,10 +36,13 @@ class TestOrder(unittest.TestCase):
         """Test loading order detection when cyclic dependency exists."""
         graph = DependencyGraph("A")
         graph.add_edge("A", "B")
-        graph.add_edge("B", "A")
-        _, has_cycle = compute_loading_order(graph)
+        graph.add_edge("B", "C")
+        graph.add_edge("C", "A")
+        find_cycles(graph)
+        order, has_cycle = compute_loading_order(graph)
 
         self.assertTrue(has_cycle)
+        self.assertEqual(order, ["C", "B", "A"])
 
 
 if __name__ == "__main__":

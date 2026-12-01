@@ -1,0 +1,3 @@
+# B is only mentioned as a dependency: treated as a leaf package
+A -> B, C
+C -> B
