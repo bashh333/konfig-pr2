@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="231" viewBox="0 0 580 231" font-family="Helvetica, Arial, sans-serif">
+<style>.node{fill:#f5f7fb;stroke:#5b6b8c;stroke-width:1.5}.root{fill:#87ceeb;stroke:#1e90ff;stroke-width:2.5}.edge{fill:none;stroke:#5b6b8c;stroke-width:1.4}.cycle{fill:none;stroke:#d62728;stroke-width:2;stroke-dasharray:6 4}.name{fill:#1d2433;font-size:13px;font-weight:600;text-anchor:middle}.version{fill:#5f6b7a;font-size:11px;text-anchor:middle}.cycle-label{fill:#d62728;font-size:11px;font-weight:600;text-anchor:middle}.title{fill:#1d2433;font-size:16px;font-weight:700}</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b8c"/></marker><marker id="arrow-red" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d62728"/></marker></defs>
+<rect width="580" height="231" fill="#ffffff"/>
+<text x="30" y="46" class="title">Dependency graph of A (cycles: 1)</text>
+<path d="M100.0,133.0 C140.0,133.0 140.0,133.0 180.0,133.0" class="edge" marker-end="url(#arrow)"/>
+<path d="M82.5,110.0 C82.5,83.3 497.5,83.3 497.5,110.0" class="edge" marker-end="url(#arrow)"/>
+<path d="M250.0,133.0 C290.0,133.0 290.0,133.0 330.0,133.0" class="edge" marker-end="url(#arrow)"/>
+<path d="M365.0,156.0 C365.0,201.0 65.0,201.0 65.0,156.0" class="cycle" marker-end="url(#arrow-red)"/><text x="215.0" y="203.8" class="cycle-label">cycle</text>
+<path d="M400.0,133.0 C440.0,133.0 440.0,133.0 480.0,133.0" class="edge" marker-end="url(#arrow)"/>
+<g><rect x="30.0" y="110.0" width="70.0" height="46" rx="8" class="node root"/><text x="65.0" y="138.0" class="name">A</text></g>
+<g><rect x="180.0" y="110.0" width="70.0" height="46" rx="8" class="node"/><text x="215.0" y="138.0" class="name">B</text></g>
+<g><rect x="330.0" y="110.0" width="70.0" height="46" rx="8" class="node"/><text x="365.0" y="138.0" class="name">C</text></g>
+<g><rect x="480.0" y="110.0" width="70.0" height="46" rx="8" class="node"/><text x="515.0" y="138.0" class="name">D</text></g>
+</svg>

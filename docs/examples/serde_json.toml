@@ -1,0 +1,5 @@
+package_name = "serde_json"
+repo_url = "https://index.crates.io"
+test_mode = false
+package_version = "1.0.108"
+max_depth = 5

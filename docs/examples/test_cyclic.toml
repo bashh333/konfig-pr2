@@ -1,0 +1,5 @@
+package_name = "A"
+repo_url = "test_data/cyclic.txt"
+test_mode = true
+package_version = "1.0.0"
+max_depth = 10
