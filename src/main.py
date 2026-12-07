@@ -19,6 +19,7 @@ from src.visualizer import (
     VisualizerError,
     render_ascii_tree,
     render_d2,
+    open_in_viewer,
     render_with_d2_cli,
     write_text,
 )
@@ -64,6 +65,12 @@ def parse_args(args: Sequence[str]) -> argparse.Namespace:
         default=None,
         help="Stage 5: base path for .d2/.svg files "
         "(default: output/<package_name>)",
+    )
+    parser.add_argument(
+        "--no-open",
+        dest="open_image",
+        action="store_false",
+        help="Stage 5: do not open the SVG image after saving",
     )
     return parser.parse_args(args)
 
@@ -151,9 +158,9 @@ def run_stage_four(graph: DependencyGraph) -> None:
 
 
 def run_stage_five(
-    graph: DependencyGraph, labels: Dict, output_base: str
+    graph: DependencyGraph, labels: Dict, output_base: str, open_image: bool
 ) -> None:
-    """Print D2 description and save .d2 and .svg visualizations."""
+    """Print D2, save .d2 and .svg files and open the SVG image."""
     d2_output = render_d2(graph, labels)
     print("=== D2 Diagram Output ===")
     print(d2_output)
@@ -165,11 +172,13 @@ def run_stage_five(
     write_text(d2_path, d2_output)
     write_text(svg_path, render_svg(graph, labels))
     print("=== Visualization files ===")
-    print(f"  D2 source: {d2_path}")
-    print(f"  SVG image: {svg_path}")
+    print(f"  D2 source: {os.path.abspath(d2_path)}")
+    print(f"  SVG image: {os.path.abspath(svg_path)}")
     d2_svg_path = f"{output_base}.d2.svg"
     if render_with_d2_cli(d2_path, d2_svg_path):
-        print(f"  SVG rendered by d2 CLI: {d2_svg_path}")
+        print(f"  SVG rendered by d2 CLI: {os.path.abspath(d2_svg_path)}")
+    if open_image and not open_in_viewer(svg_path):
+        print("  Cannot open the image automatically, open the file above")
 
 
 def _print_warnings(graph: DependencyGraph) -> None:
@@ -192,7 +201,8 @@ def run_graph_stage(
     else:
         default_base = os.path.join(DEFAULT_OUTPUT_DIR, config.package_name)
         output_base = args.output or default_base
-        run_stage_five(graph, collect_labels(provider, graph), output_base)
+        labels = collect_labels(provider, graph)
+        run_stage_five(graph, labels, output_base, args.open_image)
     _print_warnings(graph)
 
 

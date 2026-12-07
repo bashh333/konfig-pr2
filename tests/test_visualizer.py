@@ -8,6 +8,7 @@ from unittest.mock import patch
 from src.graph import DependencyGraph, find_cycles
 from src.svg_render import compute_layers, render_svg
 from src.visualizer import (
+    open_in_viewer,
     render_ascii_tree,
     render_d2,
     render_with_d2_cli,
@@ -80,6 +81,14 @@ class TestVisualizer(unittest.TestCase):
     def test_d2_cli_optional(self, _which):
         """Missing d2 CLI is not an error, rendering is skipped."""
         self.assertFalse(render_with_d2_cli("graph.d2", "graph.png"))
+
+    @patch("src.visualizer.webbrowser.open", return_value=True)
+    def test_open_in_viewer_uses_file_uri(self, browser_open):
+        """Image is opened in the default viewer by absolute file URI."""
+        self.assertTrue(open_in_viewer("output/graph.svg"))
+        uri = browser_open.call_args[0][0]
+        self.assertTrue(uri.startswith("file://"))
+        self.assertTrue(uri.endswith("/output/graph.svg"))
 
 
 if __name__ == "__main__":

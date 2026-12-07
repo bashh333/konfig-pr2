@@ -5,6 +5,7 @@ import io
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from src.config import (
     Config,
@@ -204,6 +205,35 @@ class TestConfig(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertIn("not found", output)
+
+    def _run_stage_five(self, extra_args):
+        """Run stage 5 on cyclic test graph, return opener mock."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = os.path.join(tmp, "graph")
+            with patch("src.main.open_in_viewer", return_value=True) as opener:
+                code, _ = self._run_cli(
+                    'package_name = "A"\n'
+                    'repo_url = "test_data/cyclic.txt"\n'
+                    "test_mode = true\n"
+                    'package_version = "1.0.0"\n'
+                    "max_depth = 5\n",
+                    ["--stage", "5", "--output", base] + extra_args,
+                )
+            self.assertEqual(code, 0)
+            self.assertTrue(os.path.exists(base + ".svg"))
+            self.assertTrue(os.path.exists(base + ".d2"))
+        return opener
+
+    def test_cli_stage_five_opens_image(self):
+        """Stage 5 saves files and opens the SVG image."""
+        opener = self._run_stage_five([])
+        opener.assert_called_once()
+        self.assertTrue(opener.call_args[0][0].endswith("graph.svg"))
+
+    def test_cli_stage_five_no_open(self):
+        """Option --no-open keeps the image closed."""
+        opener = self._run_stage_five(["--no-open"])
+        opener.assert_not_called()
 
     def test_invalid_version_format(self):
         """Version must look like X.Y.Z."""

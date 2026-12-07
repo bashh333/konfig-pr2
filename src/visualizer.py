@@ -3,6 +3,8 @@
 import os
 import shutil
 import subprocess
+import webbrowser
+from pathlib import Path
 from typing import Dict, List, Optional, Set
 
 from src.graph import DependencyGraph
@@ -130,3 +132,12 @@ def render_with_d2_cli(d2_path: str, image_path: str) -> bool:
     except (subprocess.SubprocessError, OSError) as err:
         raise VisualizerError(f"d2 CLI failed: {err}") from err
     return True
+
+
+def open_in_viewer(path: str) -> bool:
+    """Open image in the default viewer (browser), return success."""
+    uri = Path(path).resolve().as_uri()
+    try:
+        return webbrowser.open(uri)
+    except webbrowser.Error:
+        return False
